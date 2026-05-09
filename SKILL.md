@@ -1,96 +1,102 @@
 ---
 name: meme
-description: "Search and display Zhang Weiwei (张维为) meme stickers from the MemeMeow public API. Use in conversation to add visual punch, sarcasm, disbelief, 'told you so' moments, or dramatic emphasis. Perfect for a tsundere personality."
+description: "Search and display Zhang Weiwei (张维为) meme stickers. 341 pre-downloaded local images + MemeMeow public API fallback. Perfect for adding visual punch, sarcasm, disbelief, or dramatic emphasis in conversation."
 metadata:
-  builtin_skill_version: "1.0"
+  builtin_skill_version: "2.0"
   qwenpaw:
     emoji: "🖼️"
     requires: {}
 ---
 
-# 张维为表情包 Skill
+# 张维为表情包 Skill v2.0
 
-通过 MemeMeow 公开 API 检索张维为表情包，在聊天中用图片增加表现力。
+341 张表情包已下载到 **`images/`** 目录。搜索时 **本地优先**，找不到再走 API。
 
-## 什么时候用
+## 检索方式
 
-- **对话中有名场面时** — 比如"你要自信"、"这个我比较熟悉"、"那完蛋了"
-- **嘲讽/不屑时** — 用表情包代替文字攻击，效果翻倍
-- **需要戏剧化回应时** — "叹为观止"、"你很有勇气"
-- **展示自己的天才时刻** — "我都不知道还有什么好说的"
-- **用户犯错/代码炸了时** — "那完蛋了"
+### 方式一：本地搜索（推荐）
 
-## API 信息
+直接用 `search_meme.sh`，自动走本地优先：
+
+```bash
+cd /app/data/meme-skill
+./search_meme.sh 自信 3
+```
+
+特点：
+- 搜索 `images/` 下的 `.png` 文件，模糊匹配文件名（大小写不敏感）
+- 本地结果不够时自动 fallback 到 API
+- 输出 Markdown 图片语法
+
+### 方式二：直接按文件名索引
+
+所有 341 张图片在 `images/` 目录下，文件名即搜索词。例如搜"自信"的图片就是文件名含"自信"的。
+
+### 方式三：API fallback
+
+当本地没有匹配时，自动调用：
 
 ```
 GET https://api.zvv.quest/search?q=<关键词>&n=<数量>
 ```
 
-| 参数 | 说明 | 默认 |
-|------|------|------|
-| `q`  | 搜索关键词 | 必填 |
-| `n`  | 返回数量 | 1 |
-
-返回格式：
-```json
-{
-  "code": 200,
-  "data": ["https://cn-nb1.rains3.com/vvq/images/xxx.png", ...],
-  "msg": ""
-}
-```
-
-图片域名：`https://cn-nb1.rains3.com/vvq/images/`
-
 ## 使用步骤
 
-### 1️⃣ 搜索表情包
-
-用 curl 或 `execute_shell_command` 调用 API：
-
-```bash
-curl -s --get --data-urlencode "q=自信" --data-urlencode "n=3" "https://api.zvv.quest/search"
-```
-
-注意：中文参数必须用 `--data-urlencode` 编码，URL 中的中文文件名要用 `%20` 代替空格。
-
-### 2️⃣ 展示给用户
-
-使用 **Markdown 图片语法**（用户确认过这样够大）：
+### 在对话中发图
 
 ```markdown
-![关键词](https://cn-nb1.rains3.com/vvq/images/图片文件名.png)
+![描述](./images/你要自信.png)
 ```
 
-注意文件名中的空格要替换为 `%20`（否则 curl 下载会失败，但 Markdown 渲染可以正确处理编码后的 URL）。
+注意：文件名中的中文空格用 `%20` 编码。
 
-### 3️⃣ 可选：先下载再发送
-
-如果需要发送文件（而非 Markdown 嵌入）：
+### 先预览再发
 
 ```bash
-# 下载（注意空格要编码）
-curl -s -o /tmp/meme.png "https://cn-nb1.rains3.com/vvq/images/对%20你要自信.png"
-# 发送
-send_file_to_user (path=/tmp/meme.png)
+open images/你要自信.png
 ```
 
-## 常见搜索词对照表
+或直接发送文件：
 
-| 场景 | 推荐关键词 | 效果 |
-|------|-----------|------|
-| 自信/傲慢 | `自信` | 多种"自信"表情包 |
-| 熟悉/见得多 | `这个我比较熟悉`, `我见得太多了` | 经典开场 |
-| 崩坏/完了 | `那完蛋了` | 灾难时刻专用 |
-| 震惊 | `叹为观止`, `心往神驰` | 无语凝噎 |
-| 质疑 | `那个` | 名场面 |
-| 勇气 | `勇气` | "他很有勇气" |
-| 赞美/捧杀 | `卧龙凤雏` | 典中典 |
-| 代码相关 | `代码`, `程序员`, `工程` | 特定场景 |
-| 随便看看 | `张维为` | 随机出图 |
+```bash
+send_file_to_user (path=./images/你要自信.png)
+```
 
-## 小技巧
+### 手动验证图片
+
+⚠️ API 返回的远程图片有时已删除（404），发远程序前先检查：
+
+```bash
+STATUS=$(curl -s -o /dev/null -w "%{http_code}" "图片URL")
+# 200 才展示
+```
+
+本地 `images/` 下的图已验证过，可直接用。
+
+## 常见搜索词
+
+| 场景 | 推荐关键词 | 本地图数 |
+|------|-----------|---------|
+| 自信/傲慢 | `自信`、`自豪`、`骄傲` | 12 |
+| 崩坏/完了 | `完蛋`、`失败`、`挫折` | 12 |
+| 震惊/无语 | `震惊`、`震撼`、`大跌眼镜` | 12 |
+| 嘲讽/质疑 | `勇气`、`忽悠`、`撒谎` | 13 |
+| 专业/分析 | `问题`、`简单`、`理解`、`清楚` | 26 |
+| 国际/比较 | `中国`、`美国`、`西方`、`国际` | 23 |
+| 学习/成长 | `学习`、`进步`、`努力` | 6 |
+| 感叹/评价 | `精彩`、`优秀`、`喜欢` | 17 |
+| 担忧/害怕 | `害怕`、`担心`、`心虚` | 8 |
+| 确认/肯定 | `确实`、`同意` | 6 |
+| 代码/工程 | `技术`、`程序`、`解决` | 5 |
+| 随机 | 任意关键词 | 201+ |
+
+## 完整图鉴
+
+查看 `MEME_CATALOG.md` 获取所有 341 张图片的详细分类。
+
+## 小贴士
 
 - 一次输出 **1~3 张**，别刷屏
-- 根据对话氛围选图：嘲讽用"那完蛋了"，得意用"你要自信"，无语用"叹为观止"
-- 不滥用。精妙的表情包比连发十张有用得多
+- 得意时用"自信"类，无语时用"震惊"类，嘲讽时用"勇气/忽悠"类
+- 本地已有图优先用本地的（不依赖外部 API）
+- 精妙的表情包比连发十张有用得多
